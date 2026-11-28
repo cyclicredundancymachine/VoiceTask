@@ -11,7 +11,7 @@ Implemented means source exists, with verification pending. No item is release-c
 | CAP-06 | en-US, priority 1, frozen phone date/time/zone | Task.capture | Unit tests passed |
 | REC-01 | Replaceable system/offline-only recognition | VoiceRecognizer, AndroidRecognizer | Passed: real en-US dictation with airplane mode on/Wi-Fi off |
 | REC-02 | Existing Whisper recognition-service reuse | Service picker; whisper.cpp evaluated | Samsung inventory: two Google services; no compatible Whisper service listed |
-| REC-03 | Whisper integration if native inadequate; explicit model/license/performance | DECISIONS, DEVICE_TESTING | Conditional; target-device evaluation needed |
+| REC-03 | Whisper integration if native inadequate; explicit model/license/performance | DECISIONS, DEVICE_TESTING | Native offline engine passed target-device evaluation; embedded Whisper remains conditional |
 | REC-04 | Manual fallback, no raw audio retention | Same preview | the user approved fallback |
 | OUT-01 | Transactional acceptance before acknowledgment/network | Room accept | Instrumentation passed on Samsung Android 17 |
 | OUT-02 | All required outbox fields and step markers | Task entity | Implemented |
@@ -33,5 +33,5 @@ Implemented means source exists, with verification pending. No item is release-c
 | UI-03 | Warn before local deletion if remote may exist | Local-only delete | Implemented; no remote-delete API |
 | BLD-01 | Kotlin DSL, SDK≥26, AndroidX, Room, WorkManager, wrapper | Gradle project | Build and lint passed; wrapper included |
 | TST-01 | Network, interruption, process, auth, account cases | Unit/mock/Room tests | 33 unit/HTTP tests and 7 Samsung instrumentation tests passed |
-| REL-01 | Source, APK, lint/tests, docs and honest blockers | README, docs, outputs | Debug deliverables built; device/live gates remain |
+| REL-01 | Source, APK, lint/tests, docs and honest blockers | README, docs, outputs | 0.1.3 installed; public GitHub source and Drive deliverables; remaining device/live limits documented |
 | CLN-01 | Verify full requirements; source Trash; delete temporary Word files | Verification and cleanup report | Complete: requirements preserved; Drive Trash independently verified; temporary Word files removed |
