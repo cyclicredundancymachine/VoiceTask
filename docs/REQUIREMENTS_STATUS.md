@@ -6,7 +6,7 @@ Implemented means source exists, with verification pending. No item is release-c
 | CAP-01 | 1×1 one-tap widget, end-of-speech | MicWidget, AndroidRecognizer | Passed: Samsung widget opens capture; modern pill accepted by the user |
 | CAP-02 | Minimal five-second preview, only Discard/Retry/Save | CaptureActivity | Passed: 7 current Samsung UI/storage/task tests; pill design accepted |
 | CAP-03 | Touch/focus/edit stops timer, explicit Save | CaptureActivity, PreviewGate | Unit and Samsung editing/keyboard workflow passed |
-| CAP-04 | Exactly once; no blank/partial/background submission | PreviewGate, UUID primary key | Unit and Samsung UI tests passed; real speech pending |
+| CAP-04 | Exactly once; no blank/partial/background submission | PreviewGate, UUID primary key | Unit/Samsung UI safety tests and real native capture passed |
 | CAP-05 | Back/discard/Retry; rotation/interruption recovery | Room drafts, serialized writes | Samsung background/rotation/Back and real force-stop recovery passed |
 | CAP-06 | en-US, priority 1, frozen phone date/time/zone | Task.capture | Unit tests passed |
 | REC-01 | Replaceable system/offline-only recognition | VoiceRecognizer, AndroidRecognizer | Passed: real en-US dictation with airplane mode on/Wi-Fi off |
@@ -18,7 +18,7 @@ Implemented means source exists, with verification pending. No item is release-c
 | OUT-03 | Atomic claims, unique work, edit/delete races | OutboxDao, Scheduling mutex | Instrumentation passed on Samsung Android 17 |
 | OUT-04 | Startup/reboot/periodic recovery, enqueue gap | VoiceApp, Receiver, SyncWorker | Full reboot preserved three records; all reached synced |
 | API-01 | Signed HTTPS official API, personal key, browser write auth | RtmClient | HTTP mocks and live browser authentication/RTM tests passed |
-| API-02 | Keystore token encryption; no secrets in logs/repo | Vault, no backup/logging | Device pending |
+| API-02 | Keystore token encryption; no secrets in logs/repo | Vault, no backup/logging | Live authorization and token persistence across reboot passed |
 | API-03 | Account verification and isolation | checkToken, bound tasks, explicit assignment | Unit tests passed |
 | API-04 | Timeline, literal add parse=0, explicit list, external_id | RtmClient | Live literal title/Inbox/priority/date readback passed |
 | API-05 | Remote IDs persisted before updates | CREATED transition | Unit test passed |
