@@ -1,0 +1,21 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+ <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+ <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+ <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+ <queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>
+ <application android:name=".VoiceApp" android:allowBackup="false" android:fullBackupContent="@xml/backup_rules" android:dataExtractionRules="@xml/data_extraction_rules" android:label="@string/app_name" android:icon="@drawable/mic" android:theme="@style/AppTheme" android:usesCleartextTraffic="false" android:supportsRtl="true">
+  <activity android:name=".SettingsActivity" android:exported="true">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity>
+  <activity android:name=".capture.CaptureActivity" android:taskAffinity="com.petecodex.voicetask.capture" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleTask" android:theme="@style/CaptureTheme" android:windowSoftInputMode="adjustResize"/>
+  <receiver android:name=".widget.MicWidget" android:exported="false">
+   <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+   <meta-data android:name="android.appwidget.provider" android:resource="@xml/mic_widget"/>
+  </receiver>
+  <receiver android:name=".sync.RecoveryReceiver" android:exported="false">
+   <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
+  </receiver>
+ </application>
+</manifest>
