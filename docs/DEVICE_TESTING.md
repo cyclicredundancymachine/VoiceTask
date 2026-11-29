@@ -78,3 +78,13 @@ Full battery-restriction stress, deliberate live token revocation/account switch
 - [ ] Live all-list/completed/archived lookup and explicit candidate linking.
 - [ ] On disposable isolated fixture data, test Delete locally and badge/notification clearing during a slow network request.
 - [ ] On an isolated/mock endpoint, exercise the acknowledgment-gated new-send flow and its fresh recheck.
+
+## 0.1.6 foreground dispatch
+- [x] 62 local regressions, full build/lint/instrumentation compilation and signature verification.
+- [ ] On the actual phone, leave a captured task queued, open the app and verify Attempts advances without waiting for JobScheduler.
+- [ ] Press Send now repeatedly; verify a single remote creation and live phase/status updates.
+- [ ] Pause/rotate/reopen during a send; preserve the outbox and prevent parallel foreground/background sends.
+- [ ] Test a network that Android has not validated but can reach RTM.
+- [ ] Confirm offline/online reconnection and foreground retry deadlines.
+- [ ] Keep on-device speech enabled and verify RTM sync still runs.
+- [ ] Inspect WorkManager status on the reported phone to establish the exact reason the earlier job did not start.

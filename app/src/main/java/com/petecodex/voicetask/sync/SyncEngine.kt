@@ -25,21 +25,25 @@ interface TaskStore {
 object RetryPolicy {
  fun delay(attempt: Int): Long = longArrayOf(30,60,120,300,900)[(attempt - 1).coerceIn(0,4)] * 1000
 }
-class SyncEngine(private val store: TaskStore, private val api: RtmGateway, private val now: () -> Long = System::currentTimeMillis) {
+class SyncEngine(private val store: TaskStore, private val api: RtmGateway, private val progress: (String)->Unit = {}, private val now: () -> Long = System::currentTimeMillis) {
  fun run(id: String): Boolean {
   var t = store.get(id) ?: return false
   if (t.state !in setOf(States.QUEUED, States.CREATED)) return false
   t = t.copy(attempts = t.attempts + 1)
   store.save(t)
   try {
+   progress("Checking the RTM account…")
    if (t.accountId.isBlank() || api.account() != t.accountId)
     throw ApiFailure("Account mismatch. Reconnect the original account.")
+   progress("Preparing RTM synchronization…")
    val timeline = api.timeline()
    if (t.state == States.QUEUED) {
+    progress("Checking the destination list…")
     t = t.copy(listId = api.resolveList(t.listId))
     store.save(t)
     t = t.copy(state = States.ADDING)
     store.save(t) // durable boundary BEFORE add
+    progress("Sending the task to RTM…")
     val remote = try { api.add(t, timeline) } catch (e: ApiFailure) {
      if (e.dispatched) {
       store.save(t.copy(state = States.UNCERTAIN, claimed = false,
@@ -60,13 +64,16 @@ class SyncEngine(private val store: TaskStore, private val api: RtmGateway, priv
     store.save(t)
    }
    if (!t.priorityDone) {
+    progress("Setting RTM priority…")
     api.priority(t, timeline)
     t = t.copy(priorityDone = true); store.save(t)
    }
    if (!t.dueDone) {
+    progress("Setting the original due date…")
     api.due(t, timeline)
     t = t.copy(dueDone = true); store.save(t)
    }
+   progress("Verifying the task in RTM…")
    val r = api.read(t)
    val date = remoteDate(r.due, api.zone())
    if (r.list != t.remoteList || r.list != t.listId || r.series != t.seriesId || r.task != t.taskId ||

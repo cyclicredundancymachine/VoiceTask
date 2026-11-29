@@ -22,4 +22,6 @@ A request can reach RTM even if its reply is interrupted. The app cannot infer t
 - Room v1-to-v2 migration preserves outbox/drafts and adds verification-miss counts and a recovery-event table; no destructive fallback is configured.
 
 ## Verification boundary
-55 local tests pass, including recovery/account/race/duplicate policies and transport failures. Host SQLite migration/schema/default/foreign-key checks pass. Android migration/deletion/audit tests are implemented; actual device execution and live recovery search are pending until the phone is available. The original reported transport cause cannot be reconstructed from the old generic error.
+62 local tests pass, including recovery/account/race/duplicate policies and transport failures. Host SQLite migration/schema/default/foreign-key checks pass. Android migration/deletion/audit tests are implemented; actual device execution and live recovery search are pending until the phone is available. The original reported transport cause cannot be reconstructed from the old generic error.
+
+Version 0.1.6 adds immediate foreground sending and visible status while keeping this recovery policy intact. See SCHEDULING.md. No additional Room migration is introduced.

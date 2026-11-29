@@ -24,6 +24,7 @@ import kotlinx.coroutines.sync.withLock
 class SettingsActivity : ComponentActivity() {
  private lateinit var rows: LinearLayout
  private lateinit var status: TextView
+ private lateinit var syncStatus: TextView
  private val dao by lazy { Store.get(this).tasks() }
  private val vault by lazy { Vault(this) }
  private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -38,6 +39,8 @@ class SettingsActivity : ComponentActivity() {
   }
   body.addView(TextView(this).apply { setText(R.string.app_name); textSize = 26f })
   status = TextView(this).apply { setText(R.string.local_outbox); textSize = 16f }; body.addView(status)
+  syncStatus=TextView(this).apply { textSize=15f;setPadding(0,8,0,8) };body.addView(syncStatus)
+  lifecycleScope.launch { Scheduling.status.collect { syncStatus.text=it } }
   fun button(label: String, parent: LinearLayout = body, action: () -> Unit) { parent.addView(Button(this).apply { text = label; isAllCaps = false; setOnClickListener { action() } }) }
   button("Capture / recover draft") { startActivity(Intent(this,CaptureActivity::class.java)) }
   rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }; body.addView(rows)
@@ -49,6 +52,7 @@ class SettingsActivity : ComponentActivity() {
    setText(R.string.offline_only); isChecked = prefs.getBoolean("offline",true)
    setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("offline",checked).apply() }
   })
+  settings.addView(TextView(this).apply { text="This setting keeps speech processing on the phone. RTM synchronization still uses the internet.";textSize=14f })
   button("System speech service",settings) { services() }
   button("Configure RTM API credentials",settings) { configure() }
   button("Connect / reconnect RTM",settings) { connect() }
@@ -199,8 +203,8 @@ class SettingsActivity : ComponentActivity() {
     }.show()
   } else {
    val ok = withContext(Dispatchers.IO) { dao.retrySafe(t.id,data.optString("account"),data.optString("list")) }
-   message(if(ok) "Safe retry scheduled." else "Reconnect the original account or resolve this entry.")
-   Scheduling.request(this)
+   if(ok) { Scheduling.request(this);message("Send requested. The sync status above shows its progress.") }
+   else message("This task is already being sent, changed, or needs its original account.")
   }
  }
  private fun delete(t: Task) {

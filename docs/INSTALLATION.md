@@ -22,3 +22,6 @@ Long-press gestures on both widgets and normal icons belong to the launcher. Voi
 
 ## Version 0.1.5 upgrade
 Install in place with the same signing key. Room migrates schema 1 to 2 without clearing tasks or drafts. Host migration verification passed; Android migration tests are provided separately. Keep pending task data until device validation completes.
+
+## Version 0.1.6 sending
+Install over the existing app. Opening Voice Task attempts eligible queued tasks directly while connected, and Send now nudges that foreground sender. Watch the sync-status line for actual progress or the reason for waiting. On-device speech recognition can remain enabled: it does not disable RTM networking. Version 0.1.6 uses the same Room schema 2 introduced in 0.1.5.

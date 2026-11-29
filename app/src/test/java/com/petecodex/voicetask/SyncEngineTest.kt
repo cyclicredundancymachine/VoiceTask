@@ -140,4 +140,11 @@ class SyncEngineTest {
   assertEquals(States.UNCERTAIN,m.task.state);assertTrue(m.task.error.contains("Network timeout during RTM tasks.add"))
  }
 
+ @Test fun sendReportsActualNetworkPhases() {
+  val phases=mutableListOf<String>();val m=Memory(task());val f=Fake()
+  assertTrue(SyncEngine(m,f,progress={phases.add(it)}).run("uuid"))
+  assertTrue(phases.first().contains("account"));assertTrue(phases.any { it.contains("Sending") })
+  assertTrue(phases.last().contains("Verifying"));assertEquals(1,m.task.attempts)
+ }
+
 }
