@@ -32,8 +32,8 @@ Implemented means source exists, with verification pending. No item is release-c
 | UI-02 | Outbox title/date/state/error and safe controls | SettingsActivity | Device pending |
 | UI-03 | Warn before local deletion if remote may exist | Local-only delete | Implemented; no remote-delete API |
 | BLD-01 | Kotlin DSL, SDK≥26, AndroidX, Room, WorkManager, wrapper | Gradle project | Build and lint passed; wrapper included |
-| TST-01 | Network, interruption, process, auth, account cases | Unit/mock/Room tests | 33 unit/HTTP tests and 7 Samsung instrumentation tests passed |
-| REL-01 | Source, APK, lint/tests, docs and honest blockers | README, docs, outputs | 0.1.3 installed; public GitHub source and Drive deliverables; remaining device/live limits documented |
+| TST-01 | Network, interruption, process, auth, account cases | Unit/mock/Room tests | 55 local tests pass; 7 historical Samsung tests passed; 5 new Android recovery tests unrun |
+| REL-01 | Source, APK, lint/tests, docs and honest blockers | README, docs, outputs | 0.1.5 built and published; phone remains 0.1.4; new live/device gates pending |
 | CLN-01 | Verify full requirements; source Trash; delete temporary Word files | Verification and cleanup report | Complete: requirements preserved; Drive Trash independently verified; temporary Word files removed |
 
 ## 0.1.4 approved follow-up
