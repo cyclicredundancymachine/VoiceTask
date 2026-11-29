@@ -15,3 +15,7 @@ Install with -r and the same signing key to retain data. Do not uninstall/clear 
 Credentials are entered on-device for a personal application; distributing an embedded shared secret is insecure.
 
 Instrumentation UI tests require an isolated Voice Task installation with no account, pending tasks or draft. They skip when existing user data is present; do not clear real data to force them to run.
+
+## Home-screen icons (0.1.4)
+The cow widget is a fixed 52 dp graphic centered in one launcher cell; tap it to capture. The normal Voice Task app icon uses Android adaptive-icon sizing and opens the full application. Keep that icon nearby for settings/outbox access. Existing widgets update in place after installing with `-r`; if the launcher caches the old artwork, remove and re-add the widget.
+Long-press gestures on both widgets and normal icons belong to the launcher. Voice Task cannot make holding either home-screen item directly open another activity. No custom long-press menu was added.

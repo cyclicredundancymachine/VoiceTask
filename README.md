@@ -1,9 +1,11 @@
 # Voice Task
-A lightweight native Android microphone widget for Remember The Milk.
+A lightweight native Android capture widget for Remember The Milk.
+
+![Cow icon](docs/images/cow-neon-preview.png)
 
 ![Capture preview](docs/images/capture-pill.png)
 
-Tap the 1×1 widget, speak, and wait five seconds. Touch the text to edit and require Save. Save commits immediately; Discard/Back cancel; Retry starts over. The mint capture pill opens over the home screen in its own task.
+Tap the compact cow widget, speak, and wait five seconds. Touch the text to edit and require Save. Save commits immediately; Discard/Back cancel; Retry starts over. The mint capture pill opens over the home screen in its own task.
 
 ## Reliability
 Accepted tasks are committed to Room before acknowledgment or network calls. Their local due date, timezone, account and UUID are frozen. WorkManager recovers queued records after interruption and reboot. RTM titles remain literal, priority is 1 and due dates have no time.
@@ -24,6 +26,6 @@ Obtain a personal RTM API key and shared secret and enter them in the app. Autho
 The complete original product specification is [REQUIREMENTS.md](REQUIREMENTS.md).
 
 ## Verification status
-Version 0.1.3: 33 local tests pass, including a real 35-second response pause; build and lint pass. Seven Samsung UI/storage/task tests pass. Real airplane-mode dictation, force-stop/restart, full reboot persistence, live RTM fields and the pill-only widget flow were tested.
+Version 0.1.4: the selected Neon cow icon and compact 52 dp widget replace the oversized microphone tile. Build/lint and 33 local tests pass, including a real 35-second response pause. Seven Samsung UI/storage/task tests and live airplane-mode dictation, restart/reboot recovery and RTM field checks passed on the preceding implementation. This update changes artwork/layout only.
 Long battery-restriction stress and some live account/permission scenarios remain unrun; see the test summary.
 No backend, raw audio storage, analytics or recurring AI subscription is required. No actual credentials or account-specific diagnostics are included in this repository.

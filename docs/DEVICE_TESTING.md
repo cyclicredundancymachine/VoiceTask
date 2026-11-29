@@ -60,3 +60,10 @@ Completed checks are marked below. Remaining items are unrun or partially covere
 - [x] Home-screen widget opens only the modern capture pill; confirmed by user.
 
 Full battery-restriction stress, deliberate live token revocation/account switching, notification denial, and actual delayed transmission across a phone date/timezone change remain unrun. See TEST_RESULTS.md.
+
+## 0.1.4 cow icon follow-up
+- [x] On the actual Samsung launcher, compare the 52 dp cow widget with adjacent app icons; apply an 11 dp upward correction for label-space alignment.
+- [ ] Confirm the adaptive cow app icon follows the launcher mask and themed-icon setting.
+- [ ] Tap the widget: capture pill only. Tap the normal app icon: full settings/outbox.
+- [x] Check pending/attention badge legibility on the compact widget; observed in the actual phone screenshot.
+- Direct hold-to-open is unsupported by Android launcher APIs and is not implemented. No menu is substituted for the requested direct gesture.

@@ -7,3 +7,10 @@ ADDING is persisted before create; an unknown dispatched outcome becomes UNCERTA
 HTTP request bodies are single-use with an atomic write guard. Connection-route recovery is allowed only before transmission; body replays and redirects are forbidden. Safe retry intervals target 30s, 1m, 2m, 5m, then 15m, subject to OS limits and Retry-After.
 Recent-change reads reduce verification traffic; identity always uses stored list/series/task IDs. A full-list fallback handles older records and clock errors.
 Slow networks are tolerated with 45s connection/write, 90s read-idle and 240s call limits. Local acceptance remains immediate. Download failures are distinguished from invalid JSON.
+
+## Cow icon and launcher gestures
+Version 0.1.4 replaces the app icon with the user-selected Neon cow artwork: a 512px WebP (about 21 KB) in a proportionally inset adaptive foreground, navy background and API 33+ monochrome vector. The widget uses the same adaptive drawable at a fixed 52 dp instead of stretching across its cell; the existing pending/attention badge remains. No dependencies or capture/synchronization changes are introduced.
+Home-screen long press is handled by the launcher, not AppWidgetProvider or the app activity. The requested direct hold-to-open cannot be implemented through standard app/widget APIs. The proposed static menu action was removed after the user clarified the requirement; the original SettingsActivity launcher entry remains.
+References: [Android adaptive icons](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive), [launcher shortcuts](https://developer.android.com/develop/ui/compose/system/shortcuts/creating-shortcuts), [widget gesture limits](https://developer.android.com/develop/ui/views/appwidgets/overview#gestures).
+
+The widget graphic is raised by 11 dp within its launcher cell to compensate for the label space beneath neighboring app icons, based on the actual Samsung home-screen comparison. The root cell remains the touch target and badge/layout move together.

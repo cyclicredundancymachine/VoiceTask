@@ -35,3 +35,9 @@ Implemented means source exists, with verification pending. No item is release-c
 | TST-01 | Network, interruption, process, auth, account cases | Unit/mock/Room tests | 33 unit/HTTP tests and 7 Samsung instrumentation tests passed |
 | REL-01 | Source, APK, lint/tests, docs and honest blockers | README, docs, outputs | 0.1.3 installed; public GitHub source and Drive deliverables; remaining device/live limits documented |
 | CLN-01 | Verify full requirements; source Trash; delete temporary Word files | Verification and cleanup report | Complete: requirements preserved; Drive Trash independently verified; temporary Word files removed |
+
+## 0.1.4 approved follow-up
+| ID | Requirement | Implementation | Verification / status |
+|---|---|---|---|
+| ICON-01 | Cow artwork, normal icon size | Selected Neon artwork; adaptive app icon; 52 dp widget | Selected option 1 installed; 52 dp size and 11 dp upward alignment verified on the actual Samsung dock |
+| HOLD-01 | Hold directly opens full app, no menu | No app/widget API can override launcher hold | Platform limitation; not implemented, no substitute menu shipped |
