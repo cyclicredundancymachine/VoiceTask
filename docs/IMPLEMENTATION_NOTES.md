@@ -14,3 +14,6 @@ Home-screen long press is handled by the launcher, not AppWidgetProvider or the 
 References: [Android adaptive icons](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive), [launcher shortcuts](https://developer.android.com/develop/ui/compose/system/shortcuts/creating-shortcuts), [widget gesture limits](https://developer.android.com/develop/ui/views/appwidgets/overview#gestures).
 
 The widget graphic is raised by 11 dp within its launcher cell to compensate for the label space beneath neighboring app icons, based on the actual Samsung home-screen comparison. The root cell remains the touch target and badge/layout move together.
+
+## Recovery reliability (0.1.5)
+See RECOVERY.md and RECOVERY_PLAN.md. The outbox precedes collapsible settings; recovery no longer asks for RTM IDs. User-selected matches are revalidated. Explicit recreation requires a fresh empty lookup and duplicate-risk acknowledgment, with a transactional recovery event. Schema 2 adds verificationMisses (default 0) and cascading recovery_events. Missing stored IDs retry five times before review; no new add occurs. Attention/credential-error handling uses narrow SQL updates, and widget refreshes serialize authoritative DB reads. Local deletion never waits on the network mutex. Historical generic errors cannot reveal the lost transport cause.

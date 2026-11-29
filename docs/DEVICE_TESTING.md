@@ -67,3 +67,14 @@ Full battery-restriction stress, deliberate live token revocation/account switch
 - [ ] Tap the widget: capture pill only. Tap the normal app icon: full settings/outbox.
 - [x] Check pending/attention badge legibility on the compact widget; observed in the actual phone screenshot.
 - Direct hold-to-open is unsupported by Android launcher APIs and is not implemented. No menu is substituted for the requested direct gesture.
+
+## 0.1.5 recovery release checks
+- [x] Full build/lint, 55 local regressions and signature verification.
+- [x] Host SQLite v1-to-v2 schema/preservation/defaults/indexes/foreign keys and deletion cascade.
+- [ ] Run OutboxRecoveryTest: five isolated-database Android checks.
+- [ ] Install in place; verify original pending task/draft/credentials remain.
+- [ ] Confirm pending cards precede collapsible Settings and expose Check RTM, Copy text and Delete locally.
+- [ ] Verify the reported task can be checked without entering identifiers; do not resend/delete it without the user choosing that action.
+- [ ] Live all-list/completed/archived lookup and explicit candidate linking.
+- [ ] On disposable isolated fixture data, test Delete locally and badge/notification clearing during a slow network request.
+- [ ] On an isolated/mock endpoint, exercise the acknowledgment-gated new-send flow and its fresh recheck.

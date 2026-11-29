@@ -24,23 +24,23 @@ class TransportTest {
   }
  }
 
- @Test fun verificationUsesRecentChangesAndOpaqueIds() {
+ @Test fun verificationUsesNarrowTitleFilterAndOpaqueIds() {
   MockWebServer().use { server ->
    server.enqueue(MockResponse().setBody("""{"rsp":{"stat":"ok","tasks":{"list":{"id":"inbox","taskseries":{"id":"series","name":"Task","task":{"id":"remote-task","priority":"1","due":"2026-11-29","has_due_time":"0","deleted":""}}}}}}"""))
    val task=com.petecodex.voicetask.outbox.Task.capture("uuid","Task","account","inbox").copy(remoteList="inbox",seriesId="series",taskId="remote-task")
    val remote=RtmClient(credentials(),server.url("/").toString()).read(task)
    assertEquals("remote-task",remote.task)
-   assertTrue(server.takeRequest().body.readUtf8().contains("last_sync="))
+   assertTrue(server.takeRequest().body.readUtf8().contains("filter="))
   }
  }
- @Test fun missingIdInRecentChangesFallsBackToFullList() {
+ @Test fun missingFilteredIdFallsBackToRecentChanges() {
   MockWebServer().use { server ->
    server.enqueue(MockResponse().setBody("""{"rsp":{"stat":"ok","tasks":{"list":[]}}}"""))
    server.enqueue(MockResponse().setBody("""{"rsp":{"stat":"ok","tasks":{"list":{"id":"inbox","taskseries":{"id":"series","name":"Task","task":{"id":"remote-task","priority":"1","due":"2026-11-29","has_due_time":"0","deleted":""}}}}}}"""))
    val task=com.petecodex.voicetask.outbox.Task.capture("uuid","Task","account","inbox").copy(remoteList="inbox",seriesId="series",taskId="remote-task")
    assertEquals("remote-task",RtmClient(credentials(),server.url("/").toString()).read(task).task)
+   assertTrue(server.takeRequest().body.readUtf8().contains("filter="))
    assertTrue(server.takeRequest().body.readUtf8().contains("last_sync="))
-   assertFalse(server.takeRequest().body.readUtf8().contains("last_sync="))
   }
  }
 
@@ -116,4 +116,51 @@ class TransportTest {
    assertTrue(error.dispatched); assertTrue(error.transient); assertEquals(120000,error.retryAfter)
   }
  }
+ @Test fun malformedOutcomeWithoutStatCannotBeTreatedAsExplicitRejection() {
+  MockWebServer().use { server ->
+   server.enqueue(MockResponse().setBody("{\"rsp\":{}}"))
+   val error=assertThrows(ApiFailure::class.java) { RtmClient(credentials(),server.url("/").toString()).call("rtm.tasks.add") }
+   assertTrue(error.dispatched);assertTrue(error.transient)
+  }
+ }
+ @Test fun validRtmServiceRejectionIsConclusiveEvenWithHttp503() {
+  MockWebServer().use { server ->
+   server.enqueue(MockResponse().setResponseCode(503).setBody("{\"rsp\":{\"stat\":\"fail\",\"err\":{\"code\":\"105\"}}}"))
+   val error=assertThrows(ApiFailure::class.java) { RtmClient(credentials(),server.url("/").toString()).call("rtm.tasks.add") }
+   assertFalse(error.dispatched);assertTrue(error.transient);assertTrue(error.safeMessage.contains("tasks.add"))
+  }
+ }
+ @Test fun missingKnownRemoteIdsIsRetryableAndNeverAdds() {
+  MockWebServer().use { server ->
+   repeat(3) {server.enqueue(MockResponse().setBody("{\"rsp\":{\"stat\":\"ok\",\"tasks\":{\"list\":[]}}}"))}
+   val task=com.petecodex.voicetask.outbox.Task.capture("uuid","Task","account","inbox").copy(remoteList="inbox",seriesId="series",taskId="task")
+   val error=assertThrows(ApiFailure::class.java) { RtmClient(credentials(),server.url("/").toString()).read(task) }
+   assertTrue(error.transient);assertEquals("REMOTE_NOT_FOUND",error.kind);assertEquals(3,server.requestCount)
+   repeat(3){assertTrue(server.takeRequest().body.readUtf8().contains("rtm.tasks.getList"))}
+  }
+ }
+ @Test fun recoverySearchIncludesCompletedAndArchivedListsWithoutAWrite() {
+  MockWebServer().use { server ->
+   val remote=JSONObject().put("id","remote").put("completed","2026-11-29T00:00:00Z").put("added","2026-11-28T00:00:00Z")
+   val series=JSONObject().put("id","series").put("name","Task").put("task",remote)
+   server.enqueue(MockResponse().setBody(JSONObject().put("rsp",JSONObject().put("stat","ok").put("tasks",JSONObject().put("list",JSONObject().put("id","work").put("taskseries",series)))).toString()))
+   server.enqueue(MockResponse().setBody("{\"rsp\":{\"stat\":\"ok\",\"lists\":{\"list\":{\"id\":\"work\",\"name\":\"Work\"}}}}"))
+   val task=com.petecodex.voicetask.outbox.Task.capture("uuid","Task","account","inbox")
+   val match=RtmClient(credentials(),server.url("/").toString()).search(task).single()
+   assertEquals("work",match.list);assertEquals("Work",match.listName);assertTrue(match.completed)
+   val request=java.net.URLDecoder.decode(server.takeRequest().body.readUtf8(),"UTF-8")
+   assertTrue(request.contains("status:completed"));assertTrue(request.contains("includeArchived:true"));assertFalse(request.contains("list_id="))
+   assertTrue(server.takeRequest().body.readUtf8().contains("rtm.lists.getList"))
+  }
+ }
+
+ @Test fun malformedSearchCannotBeMistakenForNoMatches() {
+  MockWebServer().use { server ->
+   server.enqueue(MockResponse().setBody("{\"rsp\":{\"stat\":\"ok\",\"tasks\":{\"list\":\"unexpected\"}}}"))
+   val task=com.petecodex.voicetask.outbox.Task.capture("uuid","Task","account","inbox")
+   assertThrows(ApiFailure::class.java) { RtmClient(credentials(),server.url("/").toString()).search(task) }
+   assertEquals(1,server.requestCount)
+  }
+ }
+
 }

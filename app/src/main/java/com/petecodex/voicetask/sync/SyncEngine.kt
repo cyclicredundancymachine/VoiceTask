@@ -4,9 +4,10 @@ import com.petecodex.voicetask.outbox.*
 import java.time.*
 
 data class Remote(val list: String, val series: String, val task: String, val title: String,
- val priority: String, val due: String, val hasTime: Boolean, val externalId: String = "", val deleted: Boolean = false)
+ val priority: String, val due: String, val hasTime: Boolean, val externalId: String = "", val deleted: Boolean = false, val added: String = "",
+ val completed: Boolean = false, val listName: String = "")
 class ApiFailure(val safeMessage: String, val transient: Boolean = false, val dispatched: Boolean = false,
- val retryAfter: Long = 0) : Exception(safeMessage)
+ val retryAfter: Long = 0, val kind: String = "") : Exception(safeMessage)
 interface RtmGateway {
  fun account(): String
  fun zone(): ZoneId
@@ -42,7 +43,7 @@ class SyncEngine(private val store: TaskStore, private val api: RtmGateway, priv
     val remote = try { api.add(t, timeline) } catch (e: ApiFailure) {
      if (e.dispatched) {
       store.save(t.copy(state = States.UNCERTAIN, claimed = false,
-       error = "Create outcome unknown. Review RTM; do not retry creation."))
+       error = "RTM creation could not be confirmed. " + e.safeMessage + " Check RTM before sending again."))
       return false
      }
      t = t.copy(state = States.QUEUED)
@@ -71,9 +72,17 @@ class SyncEngine(private val store: TaskStore, private val api: RtmGateway, priv
    if (r.list != t.remoteList || r.list != t.listId || r.series != t.seriesId || r.task != t.taskId ||
     r.deleted || r.title != t.title || r.priority != "1" || r.hasTime || date != t.due)
     throw ApiFailure("Remote fields differ. Review the RTM task.")
-   store.save(t.copy(state = States.SYNCED, claimed = false, error = "", retryAt = 0))
+   store.save(t.copy(state = States.SYNCED, claimed = false, error = "", retryAt = 0, verificationMisses = 0))
    return true
   } catch (e: ApiFailure) {
+   if(e.kind=="REMOTE_NOT_FOUND" && t.seriesId.isNotBlank()) {
+    val misses=t.verificationMisses+1
+    store.save(t.copy(state=if(misses<5) States.CREATED else States.BLOCKED,claimed=false,
+     verificationMisses=misses,error=if(misses<5) "RTM has not returned the created task yet. Verification will retry using its saved identifiers; no new copy will be created."
+      else "RTM still cannot return this task after repeated checks. Use Check RTM or Delete locally; no automatic re-creation is allowed.",
+     retryAt=if(misses<5) now()+RetryPolicy.delay(misses) else 0))
+    return false
+   }
    store.save(t.copy(state = if (e.transient) t.state else States.BLOCKED, claimed = false,
     error = e.safeMessage, retryAt = if (e.transient) now() + maxOf(RetryPolicy.delay(t.attempts),e.retryAfter) else 0))
   } catch (_: Exception) {

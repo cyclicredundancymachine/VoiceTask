@@ -21,11 +21,11 @@ On Windows use gradlew.bat, or tools/build.ps1. The official Gradle wrapper is i
 APK: app/build/outputs/apk/debug/app-debug.apk.
 
 ## Setup and testing
-Read [installation instructions](docs/INSTALLATION.md), [implementation notes](docs/IMPLEMENTATION_NOTES.md), [test summary](docs/TESTING.md) and [device checklist](docs/DEVICE_TESTING.md).
+Read [outbox recovery](docs/RECOVERY.md), [installation instructions](docs/INSTALLATION.md), [implementation notes](docs/IMPLEMENTATION_NOTES.md), [test summary](docs/TESTING.md) and [device checklist](docs/DEVICE_TESTING.md).
 Obtain a personal RTM API key and shared secret and enter them in the app. Authorize write access in the browser. No credentials are needed to build or run mock tests.
 The complete original product specification is [REQUIREMENTS.md](REQUIREMENTS.md).
 
 ## Verification status
-Version 0.1.4: the selected Neon cow icon and compact 52 dp widget replace the oversized microphone tile. Build/lint and 33 local tests pass, including a real 35-second response pause. Seven Samsung UI/storage/task tests and live airplane-mode dictation, restart/reboot recovery and RTM field checks passed on the preceding implementation. This update changes artwork/layout only.
+Version 0.1.5: readable Check RTM recovery, explicit local deletion, preserved failure causes, guarded user-approved recreation, safe delayed readback retries and non-destructive recovery audit migration. 55 local tests pass; host SQLite migration checks pass. New Android recovery tests compile but await device execution. Seven earlier Samsung UI/storage/task tests and live offline/reboot/RTM checks passed on the preceding implementation. The Neon cow widget remains unchanged in appearance.
 Long battery-restriction stress and some live account/permission scenarios remain unrun; see the test summary.
 No backend, raw audio storage, analytics or recurring AI subscription is required. No actual credentials or account-specific diagnostics are included in this repository.

@@ -167,7 +167,7 @@ class CaptureActivity : ComponentActivity() {
     val task = Task.capture(captureId,title,account,list,captured)
     DraftWrites.mutex.withLock { Store.get(applicationContext).tasks().accept(task) }
     runCatching { Scheduling.request(applicationContext) }
-    runCatching { MicWidget.refresh(applicationContext,Store.get(applicationContext).tasks().pending()) }
+    runCatching { MicWidget.refresh(applicationContext) }
     withContext(Dispatchers.Main) { Toast.makeText(applicationContext,"Saved locally",Toast.LENGTH_SHORT).show(); finish() }
    } catch (_: Exception) {
     withContext(Dispatchers.Main) {

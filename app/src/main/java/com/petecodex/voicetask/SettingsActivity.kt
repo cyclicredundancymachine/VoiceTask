@@ -1,6 +1,8 @@
 package com.petecodex.voicetask
 import android.Manifest
 import android.app.AlertDialog
+import android.graphics.drawable.GradientDrawable
+import android.view.View
 import android.content.*
 import android.content.pm.PackageManager
 import androidx.core.net.toUri
@@ -36,21 +38,24 @@ class SettingsActivity : ComponentActivity() {
   }
   body.addView(TextView(this).apply { setText(R.string.app_name); textSize = 26f })
   status = TextView(this).apply { setText(R.string.local_outbox); textSize = 16f }; body.addView(status)
-  fun button(label: String, action: () -> Unit) { body.addView(Button(this).apply { text = label; isAllCaps = false; setOnClickListener { action() } }) }
+  fun button(label: String, parent: LinearLayout = body, action: () -> Unit) { parent.addView(Button(this).apply { text = label; isAllCaps = false; setOnClickListener { action() } }) }
   button("Capture / recover draft") { startActivity(Intent(this,CaptureActivity::class.java)) }
+  rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }; body.addView(rows)
+  val settings = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; visibility=View.GONE }
+  button("Settings") { settings.visibility=if(settings.visibility==View.VISIBLE) View.GONE else View.VISIBLE }
+  body.addView(settings)
   val prefs = getSharedPreferences("settings",MODE_PRIVATE)
-  body.addView(Switch(this).apply {
+  settings.addView(Switch(this).apply {
    setText(R.string.offline_only); isChecked = prefs.getBoolean("offline",true)
    setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("offline",checked).apply() }
   })
-  button("System speech service") { services() }
-  button("Configure RTM API credentials") { configure() }
-  button("Connect / reconnect RTM") { connect() }
-  button("Finish browser authorization") { finishAuth() }
-  button("Choose destination list") { chooseList() }
-  button("Allow attention notifications") { if(Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS) }
-  button("Synchronize safe pending tasks") { Scheduling.request(this) }
-  rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }; body.addView(rows)
+  button("System speech service",settings) { services() }
+  button("Configure RTM API credentials",settings) { configure() }
+  button("Connect / reconnect RTM",settings) { connect() }
+  button("Finish browser authorization",settings) { finishAuth() }
+  button("Choose destination list",settings) { chooseList() }
+  button("Allow attention notifications",settings) { if(Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS) }
+  button("Synchronize safe pending tasks",settings) { Scheduling.request(this) }
   lifecycleScope.launch {
    dao.observe().collect { tasks -> render(tasks) }
   }
@@ -58,7 +63,7 @@ class SettingsActivity : ComponentActivity() {
  private fun message(value: String) { Toast.makeText(this,value,Toast.LENGTH_LONG).show() }
  private fun job(block: suspend () -> Unit) {
   lifecycleScope.launch {
-   try { block() } catch(e: ApiFailure) { message(e.safeMessage) }
+   try { block() } catch(e: CancellationException) { throw e } catch(e: ApiFailure) { message(e.safeMessage) }
    catch(_: Exception) { message("Operation failed. Local tasks are retained. Check configuration and connection.") }
   }
  }
@@ -129,23 +134,42 @@ class SettingsActivity : ComponentActivity() {
  }
  private fun render(tasks: List<Task>) {
   rows.removeAllViews()
-  val pending = tasks.filter { it.state != States.SYNCED }
-  status.text = getString(R.string.outbox_status,pending.size,tasks.count { it.state == States.SYNCED })
+  val pending=tasks.filter { it.state!=States.SYNCED }
+  status.text=getString(R.string.outbox_status,pending.size,tasks.count { it.state==States.SYNCED })
   for(t in pending) {
-   rows.addView(TextView(this).apply {
-    text = getString(R.string.outbox_row,t.title,t.due,t.state,t.error,t.accountId.ifBlank { getString(R.string.unassigned) }); textSize = 16f; setPadding(0,24,0,4)
-   })
-   val bar = LinearLayout(this)
-   fun action(label: String, block: () -> Unit) {
-    bar.addView(Button(this).apply { text=label; isAllCaps=false; setOnClickListener { block() } },LinearLayout.LayoutParams(0,-2,1f))
+   val card=LinearLayout(this).apply {
+    orientation=LinearLayout.VERTICAL;setPadding(20,20,20,20)
+    background=GradientDrawable().apply {
+     setColor(android.graphics.Color.parseColor(if(t.state in setOf(States.UNCERTAIN,States.BLOCKED)) "#FFF0E9" else "#EAF5EF"))
+     cornerRadius=16*resources.displayMetrics.density
+    }
    }
-   if(!t.claimed && !t.mayExist) action("Edit") { edit(t) }
-   if(!t.claimed && t.state !in setOf(States.ADDING,States.UNCERTAIN)) action("Retry") { retry(t) }
-   if(!t.claimed && t.state == States.UNCERTAIN) action("Resolve") { resolve(t) }
-   if(!t.claimed) action("Delete") { delete(t) }
-   rows.addView(bar)
+   rows.addView(card,LinearLayout.LayoutParams(-1,-2).apply { topMargin=16 })
+   card.addView(TextView(this).apply { text=t.title;textSize=20f;setTextIsSelectable(true) })
+   val state=when(t.state) {
+    States.UNCERTAIN -> "Saved locally · RTM outcome unconfirmed"
+    States.ADDING -> "Sending to RTM"
+    States.CREATED -> "Created in RTM · verifying"
+    States.BLOCKED -> "Saved locally · needs attention"
+    else -> "Saved locally · waiting to send"
+   }
+   card.addView(TextView(this).apply { text=state+"\nOriginal due: "+t.due+" · Attempts: "+t.attempts;textSize=15f })
+   if(t.error.isNotBlank())card.addView(TextView(this).apply { text=t.error;textSize=15f;setPadding(0,12,0,12) })
+   fun action(label: String, enabled: Boolean=true, block: ()->Unit) {
+    card.addView(Button(this).apply { text=label;isAllCaps=false;isEnabled=enabled;setOnClickListener { block() } })
+   }
+   if(!t.claimed && !t.mayExist)action("Edit") { edit(t) }
+   if(RecoveryRules.reviewable(t)) action("Check RTM") { checkRtm(t) }
+   else if(!t.claimed && t.state !in setOf(States.ADDING,States.UNCERTAIN)) action("Send now") { retry(t) }
+   action("Copy text") {
+    getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Voice Task",t.title))
+    message("Task text copied.")
+   }
+   action("Delete locally",!t.claimed) { delete(t) }
+   if(t.claimed)card.addView(TextView(this).apply { text="Sending is in progress. Local deletion is available once the send outcome is known." })
   }
  }
+
  private fun edit(t: Task) {
   val field = EditText(this).apply { setText(t.title) }
   AlertDialog.Builder(this).setTitle("Edit unsent task").setView(field).setNegativeButton("Cancel",null)
@@ -159,60 +183,101 @@ class SettingsActivity : ComponentActivity() {
     Scheduling.request(this)
    } }
    .setPositiveButton("Save") { _,_ -> job {
-    val updated = io { dao.editUnsent(t.id,field.text.toString()) }
+    val updated = withContext(Dispatchers.IO) { dao.editUnsent(t.id,field.text.toString()) }
     message(if(updated) "Updated locally." else "Task changed or is already being sent.")
     Scheduling.request(this)
    } }.show()
  }
  private fun retry(t: Task) = job {
-  val data = io { vault.read() }
+  val data = withContext(Dispatchers.IO) { vault.read() }
   if(data.optString("account").isBlank()) throw ApiFailure("Connect RTM before retrying or assigning a task.")
   if(t.accountId.isBlank()) {
    AlertDialog.Builder(this@SettingsActivity).setTitle("Assign account")
     .setMessage("Deliver this unassigned task to connected account " + data.optString("account") + "?")
     .setNegativeButton("Cancel",null).setPositiveButton("Assign") { _,_ ->
-     job { io { dao.retrySafe(t.id,data.optString("account"),data.optString("list"),true) }; Scheduling.request(this@SettingsActivity) }
+     job { withContext(Dispatchers.IO) { dao.retrySafe(t.id,data.optString("account"),data.optString("list"),true) }; Scheduling.request(this@SettingsActivity) }
     }.show()
   } else {
-   val ok = io { dao.retrySafe(t.id,data.optString("account"),data.optString("list")) }
+   val ok = withContext(Dispatchers.IO) { dao.retrySafe(t.id,data.optString("account"),data.optString("list")) }
    message(if(ok) "Safe retry scheduled." else "Reconnect the original account or resolve this entry.")
    Scheduling.request(this)
   }
  }
  private fun delete(t: Task) {
-  AlertDialog.Builder(this).setTitle("Delete local record?")
-   .setMessage(if(t.mayExist) "A remote task may exist. This removes only the local record and cannot undo an RTM task. Inspect RTM before continuing." else "Remove this unsent local task?")
+  AlertDialog.Builder(this).setTitle("Delete this local copy?")
+   .setMessage("Remove this task from Voice Task? Nothing will be deleted in Remember The Milk." +
+    if(t.mayExist) " An earlier copy may already exist in RTM and will remain there." else "")
    .setNegativeButton("Cancel",null).setPositiveButton("Delete locally") { _,_ -> job {
-    io {
-     val current = dao.get(t.id)
-     if(current != null && current.mayExist == t.mayExist && !current.claimed) dao.deleteUnlocked(t.id)
-     MicWidget.refresh(this@SettingsActivity,dao.pending())
+    // Local deletion must not wait behind a slow network worker.
+    val deleted=withContext(Dispatchers.IO) {
+     val removed=dao.deleteReviewed(t)
+     MicWidget.refresh(this@SettingsActivity); removed
     }
+    message(if(deleted) "Deleted locally. RTM was not changed." else "Task changed or is being sent. Reopen its local actions.")
    } }.show()
  }
- private fun resolve(t: Task) {
-  val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-  val fields = listOf("RTM list ID","RTM task series ID","RTM task ID").map { hint ->
-   EditText(this).apply { this.hint = hint; box.addView(this) }
-  }
-  AlertDialog.Builder(this).setTitle("Link an existing RTM task")
-   .setMessage("Inspect RTM first. Enter identifiers only for the task you confirm corresponds to this capture. No automatic re-create is allowed.")
-   .setView(box).setNegativeButton("Cancel",null).setPositiveButton("Verify and link") { _,_ ->
-    val ids = fields.map { it.text.toString().trim() }
-    job {
-     io {
-      require(ids.all { it.isNotBlank() })
-      val current = dao.get(t.id) ?: return@io
-      check(!current.claimed && current.state == States.UNCERTAIN)
-      val client = RtmClient(vault.read())
-      if(client.account() != current.accountId) throw ApiFailure("Reconnect original account.")
-      val linked = current.copy(remoteList=ids[0],seriesId=ids[1],taskId=ids[2])
-      val remote = client.read(linked)
-      if(remote.title != current.title || remote.list != current.listId) throw ApiFailure("The selected remote task does not match this record.")
-      dao.update(linked.copy(state=States.CREATED,error="",retryAt=0,attentionNotified=false))
-     }
-     Scheduling.request(this@SettingsActivity); message("Remote identifiers linked; fields will be verified.")
+ private val checking=mutableSetOf<String>()
+ private fun recovery()=TaskRecovery(RoomRecoveryStore(dao),RtmClient(vault.read()))
+ private fun checkRtm(t: Task) {
+  if(!checking.add(t.id)) { message("Already checking RTM. Your task is kept locally.");return }
+  message("Checking RTM; your local task is retained.")
+  job {
+   try {
+    val result=withContext(Dispatchers.IO) { recovery().search(t.id) }
+    if(result.matches.isEmpty()) noMatch(result) else {
+     val labels=result.matches.map { remote ->
+      remote.title+"\n"+remote.listName+" · "+(if(remote.completed) "Completed" else "Open")+
+       (if(remote.added.isBlank()) "" else "\nAdded: "+remote.added)
+     }.toTypedArray()
+     AlertDialog.Builder(this@SettingsActivity).setTitle("Choose the existing RTM task")
+      .setItems(labels) { _, index -> confirmLink(result,result.matches[index]) }
+      .setNegativeButton("Cancel",null).setNeutralButton("Delete locally") { _,_ -> delete(result.original) }.show()
     }
-   }.show()
+   } finally { checking.remove(t.id) }
+  }
+ }
+ private fun confirmLink(result: RecoverySearch, selected: Remote) {
+  AlertDialog.Builder(this).setTitle("Use this existing task?")
+   .setMessage(selected.title+"\nList: "+selected.listName+"\n\nVoice Task will verify this task, set priority 1 and retain the original due date "+result.original.due+". It will not create another copy.")
+   .setNegativeButton("Cancel",null).setPositiveButton("Use existing task") { _,_ -> job {
+    withContext(Dispatchers.IO) { recovery().link(result,selected) }
+    Scheduling.request(this@SettingsActivity);message("Existing RTM task linked. Verification scheduled.")
+   } }.show()
+ }
+ private fun noMatch(result: RecoverySearch) {
+  val options=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(24,12,24,12) }
+  options.addView(TextView(this).apply {
+   text="RTM returned no exact-title match across lists and completion states. This does not prove the earlier send failed. Your task remains saved locally. Check RTM yourself before approving a new send."
+  })
+  val dialog=AlertDialog.Builder(this).setTitle("No exact-title match returned").setView(options)
+   .setNegativeButton("Keep locally",null).create()
+  fun option(label: String, action: ()->Unit) {
+   options.addView(Button(this).apply { text=label;isAllCaps=false;setOnClickListener { dialog.dismiss();action() } })
+  }
+  option("Check again") { checkRtm(result.original) }
+  option("Send again…") { confirmResend(result) }
+  option("Delete locally") { delete(result.original) }
+  dialog.show()
+ }
+ private fun confirmResend(result: RecoverySearch) {
+  val consent=CheckBox(this).apply {
+   text="I checked RTM and accept that sending again could create a duplicate."
+   setPadding(24,12,24,12)
+  }
+  val dialog=AlertDialog.Builder(this).setTitle("Send one new copy?")
+   .setMessage("An earlier copy may still exist. Voice Task will check RTM again, preserve the original due date "+result.original.due+", and record your approval. This cannot guarantee there will be no duplicate.")
+   .setView(consent).setNegativeButton("Cancel",null).setPositiveButton("Send again",null).create()
+  dialog.setOnShowListener {
+   val send=dialog.getButton(AlertDialog.BUTTON_POSITIVE);send.isEnabled=false
+   consent.setOnCheckedChangeListener { _, checked -> send.isEnabled=checked }
+   send.setOnClickListener {
+    send.isEnabled=false;dialog.dismiss()
+    job {
+     withContext(Dispatchers.IO) { recovery().resendAfterReview(result,consent.isChecked) }
+     Scheduling.request(this@SettingsActivity);message("Your approved resend is queued with its original date.")
+    }
+   }
+  }
+  dialog.show()
  }
 }

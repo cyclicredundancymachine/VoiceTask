@@ -18,6 +18,7 @@ class SyncEngineTest {
   var owner = "account"; var addFailure: ApiFailure? = null; var updateFailure: ApiFailure? = null; var listFailure: ApiFailure? = null; var dueFailure: ApiFailure? = null
   var remote = Remote("inbox","series","task","Buy milk","1","2026-11-28",false)
   var duringAdd: (() -> Unit)? = null
+  var readFailure: ApiFailure?=null
   override fun account() = owner
   override fun zone(): ZoneId = ZoneId.of("Asia/Bangkok")
   override fun resolveList(selected: String): String { listFailure?.let { throw it }; return "inbox" }
@@ -27,7 +28,7 @@ class SyncEngineTest {
   }
   override fun priority(task: Task,timeline: String) { priorities++; updateFailure?.let { throw it } }
   override fun due(task: Task,timeline: String) { dues++; dueFailure?.let { throw it } }
-  override fun read(task: Task) = remote
+  override fun read(task: Task): Remote { readFailure?.let { throw it }; return remote }
  }
  private fun task() = Task.capture("uuid","Buy milk","account","inbox",ZonedDateTime.of(2026,11,28,23,59,0,0,ZoneId.of("Asia/Bangkok")))
  @Test fun successPersistsIdentifiersBeforeUpdates() {
@@ -122,4 +123,21 @@ class SyncEngineTest {
  @Test fun officialSignatureVector() {
   assertEquals("82044aae4dd676094f23f1ec152159ba",RtmClient.signature("BANANAS",mapOf("yxz" to "foo","feg" to "bar","abc" to "baz")))
  }
+ @Test fun delayedReadbackRetriesStoredIdsWithoutAnotherCreation() {
+  val m=Memory(task());val f=Fake().apply { readFailure=ApiFailure("Not visible yet",true,kind="REMOTE_NOT_FOUND") }
+  val engine=SyncEngine(m,f){1000};engine.run("uuid")
+  assertEquals(States.CREATED,m.task.state);assertEquals(1,m.task.verificationMisses);assertEquals(31000,m.task.retryAt)
+  f.readFailure=null;assertTrue(engine.run("uuid"));assertEquals(1,f.adds);assertEquals(0,m.task.verificationMisses)
+ }
+ @Test fun repeatedMissingRemoteTaskRequiresReviewWithoutRecreation() {
+  val m=Memory(task());val f=Fake().apply { readFailure=ApiFailure("Missing",true,kind="REMOTE_NOT_FOUND") }
+  val engine=SyncEngine(m,f)
+  repeat(5){engine.run("uuid")};assertEquals(States.BLOCKED,m.task.state);assertEquals(5,m.task.verificationMisses);assertEquals(1,f.adds)
+ }
+ @Test fun uncertainCreatePreservesSanitizedFailureCause() {
+  val m=Memory(task());val f=Fake().apply { addFailure=ApiFailure("Network timeout during RTM tasks.add",true,true) }
+  SyncEngine(m,f).run("uuid")
+  assertEquals(States.UNCERTAIN,m.task.state);assertTrue(m.task.error.contains("Network timeout during RTM tasks.add"))
+ }
+
 }

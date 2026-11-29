@@ -5,6 +5,7 @@ import okhttp3.*
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.security.MessageDigest
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -42,7 +43,7 @@ private class SingleUseBody(private val delegate: RequestBody) : RequestBody() {
 }
 class RtmClient(private val credentials: JSONObject,
  private val endpoint: String = "https://api.rememberthemilk.com/services/rest/",
- private val client: OkHttpClient = rtmHttpClient()) : RtmGateway {
+ private val client: OkHttpClient = rtmHttpClient()) : RtmGateway, RecoveryGateway {
  companion object {
   fun signature(secret: String, parameters: Map<String,String>): String =
    MessageDigest.getInstance("MD5").digest((secret + parameters.toSortedMap().entries.joinToString("") { it.key + it.value })
@@ -61,7 +62,7 @@ class RtmClient(private val credentials: JSONObject,
   p["api_sig"] = signature(credentials.getString("secret"),p)
   var dispatched = false
   val local = client.newBuilder().eventListener(object : EventListener() {
-   override fun requestHeadersStart(call: Call) { dispatched = true }
+   override fun requestBodyStart(call: Call) { dispatched = true }
   }).build()
   val form = FormBody.Builder().apply { p.forEach { (k,v) -> add(k,v) } }.build()
   try {
@@ -72,26 +73,32 @@ class RtmClient(private val credentials: JSONObject,
     }
    }
    local.newCall(Request.Builder().url(endpoint).post(SingleUseBody(form)).build()).execute().use { response ->
+    val raw = response.body?.string().orEmpty()
+    val rsp = try { JSONObject(raw).getJSONObject("rsp") } catch (_: org.json.JSONException) { null }
+    val code=rsp?.optJSONObject("err")?.optString("code")?.takeIf { it.isNotBlank() && it.length<=6 && it.all(Char::isDigit) }
+    // Only an explicit, well-formed RTM failure proves that the add was rejected.
+    if(rsp?.optString("stat")=="fail" && code!=null)
+     throw ApiFailure("RTM rejected " + method.removePrefix("rtm.") + " (code " + code + ").",code=="105",false)
     if (!response.isSuccessful) {
-     val after = response.header("Retry-After")?.let { s ->
-      s.toLongOrNull()?.times(1000) ?: runCatching {
-       ZonedDateTime.parse(s,DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() - System.currentTimeMillis()
+     val after = response.header("Retry-After")?.let { value ->
+      value.toLongOrNull()?.times(1000) ?: runCatching {
+       ZonedDateTime.parse(value,DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() - System.currentTimeMillis()
       }.getOrDefault(0)
      }?.coerceAtLeast(0) ?: 0
-     throw ApiFailure("RTM HTTP " + response.code + ".", response.code == 429 || response.code >= 500, dispatched, after)
+     throw ApiFailure("RTM " + method.removePrefix("rtm.") + " returned HTTP " + response.code + ".",
+      response.code==429 || response.code>=500,dispatched,after)
     }
-    val raw = response.body?.string().orEmpty()
-    val rsp = try { JSONObject(raw).getJSONObject("rsp") }
-     catch (_: org.json.JSONException) { throw ApiFailure("Waiting to retry: RTM returned an unreadable response. Your task is retained locally.",true,dispatched) }
-    if (rsp.optString("stat") != "ok") {
-     val code = rsp.optJSONObject("err")?.optString("code")?.takeIf { it.length <= 6 && it.all(Char::isDigit) } ?: "unknown"
-     throw ApiFailure("RTM rejected request (code " + code + ").", code == "105", false)
-    }
+    if(rsp==null || rsp.optString("stat")!="ok")
+     throw ApiFailure("RTM " + method.removePrefix("rtm.") + " returned an unreadable confirmation.",true,dispatched)
     return rsp
    }
   } catch (e: ApiFailure) { throw e }
-  catch (_: IOException) { throw ApiFailure("Network unavailable or interrupted.",true,dispatched) }
+  catch (_: SocketTimeoutException) { throw ApiFailure("Network timeout during RTM " + method.removePrefix("rtm.") +
+   (if(dispatched) "; request body may have reached RTM." else "; request body was not sent."),true,dispatched) }
+  catch (_: IOException) { throw ApiFailure("Network interrupted during RTM " + method.removePrefix("rtm.") +
+   (if(dispatched) "; request body may have reached RTM." else "; request body was not sent."),true,dispatched) }
  }
+
  fun beginAuth(): String {
   val frob = call("rtm.auth.getFrob",auth=false).getString("frob")
   val p = sortedMapOf("api_key" to credentials.getString("key"),"perms" to "write","frob" to frob)
@@ -148,14 +155,32 @@ class RtmClient(private val credentials: JSONObject,
   }.getOrNull()
   fun fetch(extra: Map<String,String>): Remote? = parseLists(call("rtm.tasks.getList",mapOf("list_id" to task.remoteList)+extra)
    .getJSONObject("tasks").opt("list")).singleOrNull { it.series == task.seriesId && it.task == task.taskId }
+  val titleFilter="name:" + JSONObject.quote(task.title) + " AND (status:incomplete OR status:completed) AND includeArchived:true"
+  fetch(mapOf("filter" to titleFilter))?.let { return it }
   if(cutoff!=null) fetch(mapOf("last_sync" to cutoff))?.let { return it }
   // Wrong phone clock or older explicitly linked task: fall back without guessing identity.
-  return fetch(emptyMap()) ?: throw ApiFailure("Remote task not found. Review outbox.")
+  return fetch(emptyMap()) ?: throw ApiFailure("RTM has not returned the stored task identifiers.",true,kind="REMOTE_NOT_FOUND")
  }
- private fun parseLists(value: Any?): List<Remote> = array(value).flatMap { list ->
-  array(list.opt("taskseries")).flatMap { s -> array(s.opt("task")).map { t ->
+ override fun search(task: Task): List<Remote> {
+  // Search every list and both completion states. Results are candidates, never automatic identity.
+  val filter="name:" + JSONObject.quote(task.title) + " AND (status:incomplete OR status:completed) AND includeArchived:true"
+  val matches=parseLists(call("rtm.tasks.getList",mapOf("filter" to filter)).getJSONObject("tasks").opt("list"))
+   .filter { it.title==task.title && !it.deleted }
+  if(matches.isEmpty()) return emptyList()
+  val names=array(call("rtm.lists.getList").getJSONObject("lists").opt("list"))
+   .associate { it.getString("id") to it.optString("name","RTM list") }
+  return matches.map { it.copy(listName=names[it.list] ?: "RTM list") }
+ }
+ private fun taskObjects(value: Any?): List<JSONObject> = when(value) {
+  null, JSONObject.NULL -> emptyList()
+  is JSONObject -> listOf(value)
+  is JSONArray -> (0 until value.length()).map { value.optJSONObject(it) ?: throw ApiFailure("RTM returned malformed task data.",true) }
+  else -> throw ApiFailure("RTM returned malformed task data.",true)
+ }
+ private fun parseLists(value: Any?): List<Remote> = taskObjects(value).flatMap { list ->
+  taskObjects(list.opt("taskseries")).flatMap { s -> taskObjects(s.opt("task")).map { t ->
    Remote(list.getString("id"),s.getString("id"),t.getString("id"),s.getString("name"),
-    t.optString("priority"),t.optString("due"),t.optString("has_due_time") == "1",s.optString("external_id"),t.optString("deleted").isNotBlank())
+    t.optString("priority"),t.optString("due"),t.optString("has_due_time") == "1",s.optString("external_id"),t.optString("deleted").isNotBlank(),t.optString("added"),t.optString("completed").isNotBlank())
   } }
  }
 }

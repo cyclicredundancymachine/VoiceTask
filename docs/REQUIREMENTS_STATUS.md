@@ -41,3 +41,12 @@ Implemented means source exists, with verification pending. No item is release-c
 |---|---|---|---|
 | ICON-01 | Cow artwork, normal icon size | Selected Neon artwork; adaptive app icon; 52 dp widget | Selected option 1 installed; 52 dp size and 11 dp upward alignment verified on the actual Samsung dock |
 | HOLD-01 | Hold directly opens full app, no menu | No app/widget API can override launcher hold | Platform limitation; not implemented, no substitute menu shipped |
+
+## 0.1.5 recovery follow-up
+| ID | Requirement | Implementation | Verification |
+|---|---|---|---|
+| RECOVERY-01 | No opaque-ID entry; readable RTM lookup and confirmed match | TaskRecovery, filtered all-list/status/archived search | Unit/HTTP mocks pass; live lookup pending |
+| RECOVERY-02 | Explicit immediate local-only deletion with feedback | Transactional deleteReviewed, network-independent UI path | Host deletion cascade passes; Android tests compiled, unrun |
+| RECOVERY-03 | No blind recreation; informed one-time resend after successful recheck | Account/snapshot checks, acknowledgment, atomic audit and queue | Unit race/account/search/approval tests pass |
+| RECOVERY-04 | Preserve useful failure cause; retry delayed readback safely | Body-dispatch boundary, strict rejection parsing, stored-ID retries | Unit/HTTP regressions pass |
+| RECOVERY-05 | Preserve old tasks/drafts and prevent stale state/badge writes | Room migration 1-to-2, narrow updates, fresh serialized badge reads | Host schema/migration verified; Android tests pending |

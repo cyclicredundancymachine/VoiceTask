@@ -14,13 +14,17 @@ class MicWidget : AppWidgetProvider() {
  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
   val result = goAsync()
   CoroutineScope(Dispatchers.IO).launch {
-   try { refresh(context,Store.get(context).tasks().pending()) } finally { result.finish() }
+   try { refresh(context) } finally { result.finish() }
   }
  }
  companion object {
   internal fun captureIntent(context: Context) = Intent(context,CaptureActivity::class.java)
    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
-  fun refresh(context: Context, pending: List<Task>) {
+  @Synchronized fun refresh(context: Context) {
+   // Serialize updates and read authoritative rows here, not a caller’s stale snapshot.
+   val pending=Store.get(context).tasks().pending()
+   if(pending.none { it.state in setOf(States.BLOCKED,States.UNCERTAIN) })
+    context.getSystemService(android.app.NotificationManager::class.java)?.cancel(1)
    val views = RemoteViews(context.packageName,R.layout.mic_widget)
    val open = PendingIntent.getActivity(context,1,captureIntent(context),
     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

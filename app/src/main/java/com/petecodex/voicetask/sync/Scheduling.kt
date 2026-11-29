@@ -53,7 +53,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
    val credentials = try { Vault(applicationContext).read() } catch (_: Exception) { null }
    if (credentials == null) {
     dao.pending().filter { it.state in setOf(States.QUEUED,States.CREATED) }.forEach {
-     dao.update(it.copy(state=States.BLOCKED,claimed=false,error="Encrypted credentials are unavailable. Configure and reconnect."))
+     dao.blockForCredentials(it.id)
     }
    } else {
     val engine = SyncEngine(object : TaskStore {
@@ -69,10 +69,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
    }
    val pending = dao.pending()
    pending.filter { it.state in setOf(States.BLOCKED,States.UNCERTAIN) && !it.attentionNotified }.forEach { t ->
-    attention()
-    dao.update(t.copy(attentionNotified = true))
+    if(dao.markAttention(t.id)==1) attention()
    }
-   MicWidget.refresh(applicationContext,pending)
+   MicWidget.refresh(applicationContext)
    pending.filter { it.state in setOf(States.QUEUED,States.CREATED) }.minOfOrNull { it.retryAt }?.let {
     Scheduling.request(applicationContext,(it-System.currentTimeMillis()).coerceAtLeast(1000))
    }
