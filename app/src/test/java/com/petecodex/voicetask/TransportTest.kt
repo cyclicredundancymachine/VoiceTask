@@ -7,6 +7,41 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TransportTest {
+ @Test fun dateOnlyDueUsesAccountMidnightInUtcAcrossZones() {
+  val cases=listOf(
+   Triple("America/Chicago","2026-12-17","2026-12-17T06:00:00Z"),
+   Triple("America/Chicago","2026-07-17","2026-07-17T05:00:00Z"),
+   Triple("America/New_York","2026-03-08","2026-03-08T05:00:00Z"),
+   Triple("Asia/Bangkok","2026-12-17","2026-12-16T17:00:00Z")
+  )
+  for((zone,date,expected) in cases) MockWebServer().use { server ->
+   server.enqueue(MockResponse().setBody(JSONObject().put("rsp",JSONObject().put("stat","ok")
+    .put("settings",JSONObject().put("timezone",zone))).toString()))
+   server.enqueue(MockResponse().setBody("""{"rsp":{"stat":"ok"}}"""))
+   val task=com.petecodex.voicetask.outbox.Task.capture("uuid","Literal tomorrow !2 #tag","account","inbox")
+    .copy(due=date,zone="Pacific/Honolulu",remoteList="inbox",seriesId="series",taskId="task")
+   RtmClient(credentials(),server.url("/").toString()).due(task,"timeline")
+   assertTrue(server.takeRequest().body.readUtf8().contains("rtm.settings.getList"))
+   val form=server.takeRequest().body.readUtf8().split("&").associate { item ->
+    val pair=item.split("=",limit=2)
+    java.net.URLDecoder.decode(pair[0],"UTF-8") to java.net.URLDecoder.decode(pair[1],"UTF-8")
+   }
+   assertEquals(expected,form["due"]);assertEquals("0",form["parse"]);assertEquals("0",form["has_due_time"])
+   assertEquals("series",form["taskseries_id"]);assertEquals("task",form["task_id"])
+   assertEquals(date,com.petecodex.voicetask.sync.SyncEngine.remoteDate(expected,java.time.ZoneId.of(zone)))
+   assertEquals(2,server.requestCount)
+  }
+ }
+ @Test fun missingAccountTimezoneCannotWriteAnUnverifiedDueDate() {
+  MockWebServer().use { server ->
+   server.enqueue(MockResponse().setBody("""{"rsp":{"stat":"ok","settings":{"timezone":"invalid/zone"}}}"""))
+   val task=com.petecodex.voicetask.outbox.Task.capture("uuid","Task","account","inbox")
+    .copy(remoteList="inbox",seriesId="series",taskId="task")
+   assertThrows(ApiFailure::class.java) { RtmClient(credentials(),server.url("/").toString()).due(task,"timeline") }
+   assertEquals(1,server.requestCount)
+   assertTrue(server.takeRequest().body.readUtf8().contains("rtm.settings.getList"))
+  }
+ }
  @Test fun interruptedDownloadIsClassifiedAsNetworkFailure() {
   MockWebServer().use { server ->
    server.enqueue(MockResponse().setBody("{").setHeader("Content-Length","1000").setSocketPolicy(SocketPolicy.DISCONNECT_AT_END))

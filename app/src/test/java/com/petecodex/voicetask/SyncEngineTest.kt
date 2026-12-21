@@ -83,6 +83,15 @@ class SyncEngineTest {
   val m=Memory(task()); val f=Fake(); f.remote=f.remote.copy(priority="2")
   assertFalse(SyncEngine(m,f).run("uuid")); assertEquals(States.BLOCKED,m.task.state)
  }
+ @Test fun dateMismatchExplainsExistingTaskWithoutAnotherCreation() {
+  val m=Memory(task());val f=Fake();f.remote=f.remote.copy(due="2026-11-27")
+  val engine=SyncEngine(m,f)
+  assertFalse(engine.run("uuid"));assertFalse(engine.run("uuid"))
+  assertEquals(States.BLOCKED,m.task.state);assertEquals(1,f.adds)
+  assertEquals("task",m.task.taskId);assertEquals("2026-11-28",m.task.due)
+  assertTrue(m.task.error.contains("expected 2026-11-28, found 2026-11-27"))
+  assertTrue(m.task.error.contains("already exists"))
+ }
  @Test fun dueTimeCannotClaimDateOnlySuccess() {
   val m=Memory(task()); val f=Fake(); f.remote=f.remote.copy(hasTime=true)
   SyncEngine(m,f).run("uuid"); assertEquals(States.BLOCKED,m.task.state)

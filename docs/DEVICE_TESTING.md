@@ -18,7 +18,7 @@ Completed checks are marked below. Remaining items are unrun or partially covere
 - [ ] System-default and selected service work.
 - [ ] Inventory Android Whisper app's exported RecognitionService and test reuse if present.
 - [ ] If native inadequate: evaluate whisper.cpp Android example, model license/hash/storage/RAM/battery/latency/accuracy; integrate with explicit setup.
-- [ ] Verify no raw audio retained by Voice Task.
+- [ ] Verify no raw audio retained by Pico:VoiceTask.
 
 ## Durability and failures
 - [x] Queue offline; kill/reboot/reopen; all tasks survive.

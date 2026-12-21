@@ -145,8 +145,14 @@ class RtmClient(private val credentials: JSONObject,
  }
  private fun ids(t: Task, timeline: String) = mapOf("timeline" to timeline,"list_id" to t.remoteList,"taskseries_id" to t.seriesId,"task_id" to t.taskId)
  override fun priority(task: Task, timeline: String) { call("rtm.tasks.setPriority",ids(task,timeline) + ("priority" to "1")) }
- override fun due(task: Task, timeline: String) { call("rtm.tasks.setDueDate",ids(task,timeline) +
-  mapOf("due" to task.due,"has_due_time" to "0","parse" to "0")) }
+ override fun due(task: Task, timeline: String) {
+  // RTM expects a UTC instant even for a date-only task. A bare ISO date is
+  // interpreted at UTC midnight and can become the previous day west of UTC.
+  // Keep the frozen calendar date, expressed as midnight in the RTM account zone.
+  val midnight = java.time.LocalDate.parse(task.due).atStartOfDay(zone()).toInstant().toString()
+  call("rtm.tasks.setDueDate",ids(task,timeline) +
+   mapOf("due" to midnight,"has_due_time" to "0","parse" to "0"))
+ }
  override fun read(task: Task): Remote {
   // Fetch recent modifications first; identity is ALWAYS verified by stored opaque IDs.
   val cutoff=runCatching {

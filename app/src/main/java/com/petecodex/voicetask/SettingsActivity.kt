@@ -166,7 +166,7 @@ class SettingsActivity : ComponentActivity() {
    if(RecoveryRules.reviewable(t)) action("Check RTM") { checkRtm(t) }
    else if(!t.claimed && t.state !in setOf(States.ADDING,States.UNCERTAIN)) action("Send now") { retry(t) }
    action("Copy text") {
-    getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Voice Task",t.title))
+    getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Pico:VoiceTask",t.title))
     message("Task text copied.")
    }
    action("Delete locally",!t.claimed) { delete(t) }
@@ -209,7 +209,7 @@ class SettingsActivity : ComponentActivity() {
  }
  private fun delete(t: Task) {
   AlertDialog.Builder(this).setTitle("Delete this local copy?")
-   .setMessage("Remove this task from Voice Task? Nothing will be deleted in Remember The Milk." +
+   .setMessage("Remove this task from Pico:VoiceTask? Nothing will be deleted in Remember The Milk." +
     if(t.mayExist) " An earlier copy may already exist in RTM and will remain there." else "")
    .setNegativeButton("Cancel",null).setPositiveButton("Delete locally") { _,_ -> job {
     // Local deletion must not wait behind a slow network worker.
@@ -242,7 +242,7 @@ class SettingsActivity : ComponentActivity() {
  }
  private fun confirmLink(result: RecoverySearch, selected: Remote) {
   AlertDialog.Builder(this).setTitle("Use this existing task?")
-   .setMessage(selected.title+"\nList: "+selected.listName+"\n\nVoice Task will verify this task, set priority 1 and retain the original due date "+result.original.due+". It will not create another copy.")
+   .setMessage(selected.title+"\nList: "+selected.listName+"\n\nPico:VoiceTask will verify this task, set priority 1 and retain the original due date "+result.original.due+". It will not create another copy.")
    .setNegativeButton("Cancel",null).setPositiveButton("Use existing task") { _,_ -> job {
     withContext(Dispatchers.IO) { recovery().link(result,selected) }
     Scheduling.request(this@SettingsActivity);message("Existing RTM task linked. Verification scheduled.")
@@ -269,7 +269,7 @@ class SettingsActivity : ComponentActivity() {
    setPadding(24,12,24,12)
   }
   val dialog=AlertDialog.Builder(this).setTitle("Send one new copy?")
-   .setMessage("An earlier copy may still exist. Voice Task will check RTM again, preserve the original due date "+result.original.due+", and record your approval. This cannot guarantee there will be no duplicate.")
+   .setMessage("An earlier copy may still exist. Pico:VoiceTask will check RTM again, preserve the original due date "+result.original.due+", and record your approval. This cannot guarantee there will be no duplicate.")
    .setView(consent).setNegativeButton("Cancel",null).setPositiveButton("Send again",null).create()
   dialog.setOnShowListener {
    val send=dialog.getButton(AlertDialog.BUTTON_POSITIVE);send.isEnabled=false

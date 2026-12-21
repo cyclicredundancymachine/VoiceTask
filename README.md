@@ -1,4 +1,6 @@
-# Voice Task
+# Pico:VoiceTask
+Formerly **Voice Task**. Part of the Pico application family.
+
 A lightweight native Android capture widget for Remember The Milk.
 
 ![Cow icon](docs/images/cow-neon-preview.png)
@@ -26,6 +28,11 @@ Obtain a personal RTM API key and shared secret and enter them in the app. Autho
 The complete original product specification is [REQUIREMENTS.md](REQUIREMENTS.md).
 
 ## Verification status
+Current application name: **Pico:VoiceTask**, version **0.1.8 / code 9**. This release updates the Android application label, in-app references and attention notification. Package ID, signing identity, stored tasks/drafts and RTM account configuration are retained. See [branding and update compatibility](docs/BRANDING.md). Build, lint, all 65 JVM tests and instrumentation compilation passed on December 21, 2026. In-place Samsung installation, exact on-screen name, unchanged task/draft data and existing RTM authorization were verified.
+
+Version 0.1.7 / code 8 fixes date-only RTM submission west of UTC: the frozen date is encoded as midnight in the verified RTM account timezone and sent as explicit UTC with parse=0 and has_due_time=0. Titles remain literal and verification remains strict. Build/lint/65 JVM tests and instrumentation compilation passed on December 17, 2026. Same-signer in-place installation and live existing-task date readback passed on Samsung, including preservation of reviewed remote edits and completion status. Broad foreground lifecycle/JobScheduler stress and other previously listed unrun scenarios remain unverified. See [date and timezone behavior](docs/DATES.md).
+
+Historical 0.1.6 verification follows:
 Version 0.1.6 adds direct foreground sending, visible sync phases, foreground retry timers and durable background requests that are not discarded at worker handoff. On-device recognition does not disable RTM sync. Build/lint and 62 local tests pass; new Android tests compile. Actual foreground lifecycle/JobScheduler testing on the phone remains pending. Earlier real-device/offline/reboot/UI results are historical; see the test summary.
 Long battery-restriction stress and some live account/permission scenarios remain unrun; see the test summary.
 No backend, raw audio storage, analytics or recurring AI subscription is required. No actual credentials or account-specific diagnostics are included in this repository.

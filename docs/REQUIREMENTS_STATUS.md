@@ -32,8 +32,8 @@ Implemented means source exists, with verification pending. No item is release-c
 | UI-02 | Outbox title/date/state/error and safe controls | SettingsActivity | Device pending |
 | UI-03 | Warn before local deletion if remote may exist | Local-only delete | Implemented; no remote-delete API |
 | BLD-01 | Kotlin DSL, SDK≥26, AndroidX, Room, WorkManager, wrapper | Gradle project | Build and lint passed; wrapper included |
-| TST-01 | Network, interruption, process, auth, account and foreground dispatch | Unit/mock/Room/pump tests | 62 local tests pass; historical device results retained; new live/device tests pending |
-| REL-01 | Source, APK, lint/tests, docs and honest blockers | README, docs, outputs | 0.1.6 built; not installed by developer; phone lifecycle/JobScheduler verification pending |
+| TST-01 | Network, interruption, process, auth, account and foreground dispatch | Unit/mock/Room/pump tests | 65 local tests pass (December 21); date repair/readback verified on Samsung; historical device results retained; other new live/device tests pending |
+| REL-01 | Source, APK, lint/tests, docs and honest blockers | README, docs, outputs | 0.1.8 built and installed in place; branding and existing authorization verified; date readback verified previously; broader foreground lifecycle/JobScheduler verification pending |
 | CLN-01 | Verify full requirements; source Trash; delete temporary Word files | Verification and cleanup report | Complete: requirements preserved; Drive Trash independently verified; temporary Word files removed |
 
 ## 0.1.4 approved follow-up
@@ -58,3 +58,14 @@ Implemented means source exists, with verification pending. No item is release-c
 | SEND-02 | No nudge lost as a background/foreground pass ends | APPEND_OR_REPLACE and coalescing pump | Handoff regression passes; WorkManager device validation pending |
 | SEND-03 | Show why a send is waiting and actual network phases | StateFlow status + engine progress | Phase regression passes; native screen unverified on device |
 | SEND-04 | Explain speech-only offline setting | On-device speech recognition label/explanation | Code verified: synchronization does not read this preference |
+
+## 0.1.7 timezone date correction
+| ID | Requirement | Implementation | Verification |
+|---|---|---|---|
+| DATE-01 | Retain original calendar due date across timezone travel | Account-local midnight encoded as UTC, no due time, literal title | Winter/summer/DST/Bangkok HTTP regressions; Live existing-task date repair/readback passed |
+| DATE-02 | Preserve intentional RTM edits and completion during reviewed repair | Exact-ID/snapshot/account guards; audited reconciliation, no recreation | Reviewed remote edit and completed-task status preserved; original records verified after install |
+
+## 0.1.8 Pico family branding
+| ID | Requirement | Implementation | Verification |
+|---|---|---|---|
+| BRAND-01 | Rename application to Pico:VoiceTask | App resource label, settings/dialogs/clipboard, attention notification and current docs | APK label/version/package checked during delivery; original package/signing/data retained |

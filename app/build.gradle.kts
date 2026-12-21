@@ -7,8 +7,8 @@ android {
   applicationId = "com.petecodex.voicetask"
   minSdk = 26
   targetSdk = 36
-  versionCode = 7
-  versionName = "0.1.6"
+  versionCode = 9
+  versionName = "0.1.8"
   testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
  }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

@@ -1,7 +1,7 @@
 # Sending and sync status (0.1.6)
 
 ## Immediate foreground sending
-With Voice Task open and an internet-capable network available, Send now invokes the in-process sender instead of waiting for Android to start a background job. Accepted captures also nudge this sender while the capture window is still visible. Foreground entry, network availability and foreground retry deadlines check the durable outbox again.
+With Pico:VoiceTask open and an internet-capable network available, Send now invokes the in-process sender instead of waiting for Android to start a background job. Accepted captures also nudge this sender while the capture window is still visible. Foreground entry, network availability and foreground retry deadlines check the durable outbox again.
 
 The sender uses the same Room claims, mutex and SyncEngine as background recovery. Repeated taps coalesce and cannot cause parallel creation of the same queued task. A request arriving as a send pass finishes triggers another pass. UNCERTAIN tasks remain excluded from automatic creation.
 

@@ -77,8 +77,10 @@ class SyncEngine(private val store: TaskStore, private val api: RtmGateway, priv
    val r = api.read(t)
    val date = remoteDate(r.due, api.zone())
    if (r.list != t.remoteList || r.list != t.listId || r.series != t.seriesId || r.task != t.taskId ||
-    r.deleted || r.title != t.title || r.priority != "1" || r.hasTime || date != t.due)
+    r.deleted || r.title != t.title || r.priority != "1" || r.hasTime)
     throw ApiFailure("Remote fields differ. Review the RTM task.")
+   if (date != t.due)
+    throw ApiFailure("RTM due date differs: expected ${t.due}, found ${date.ifBlank { "unreadable date" }}. The task already exists; review it rather than sending a new copy.")
    store.save(t.copy(state = States.SYNCED, claimed = false, error = "", retryAt = 0, verificationMisses = 0))
    return true
   } catch (e: ApiFailure) {

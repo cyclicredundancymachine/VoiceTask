@@ -192,7 +192,7 @@ object OutboxSync {
   val open=PendingIntent.getActivity(context,2,Intent(context,SettingsActivity::class.java),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
   try {
    nm.notify(1,Notification.Builder(context,"attention").setSmallIcon(R.drawable.mic)
-    .setContentTitle("Voice Task needs attention").setContentText("Open the outbox to resolve retained tasks.")
+    .setContentTitle("Pico:VoiceTask needs attention").setContentText("Open the outbox to resolve retained tasks.")
     .setContentIntent(open).setAutoCancel(true).build())
   } catch(_: SecurityException) {}
  }
