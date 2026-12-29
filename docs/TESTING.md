@@ -26,3 +26,6 @@ LiveRtmTest stays explicitly opt-in. Normal test runs do not silently create rem
 
 ## Immediate-send coverage
 Foreground dispatch is tested independently of a background scheduler, including finishing-pass requests, repeated nudges, offline-to-online transition, recovery after a failed drain, no duplicate remote creation and actual phase reporting. The foreground and background paths share claims and engine serialization. Phone lifecycle/network callbacks and the exact cause of the earlier delayed WorkManager job remain unverified. See SCHEDULING.md.
+
+## Pico:Memory development verification
+For the separate memory workflow, use the acceptance and privacy checklist in [Pico:Memory architecture](PICO_MEMORY.md). The released VoiceTask test evidence above does not certify an unreleased memory build or the next scheduled filing run. Use synthetic fixtures and distinguish build, device, cloud delivery, filing and retrieval verification.
