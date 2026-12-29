@@ -69,3 +69,6 @@ Implemented means source exists, with verification pending. No item is release-c
 | ID | Requirement | Implementation | Verification |
 |---|---|---|---|
 | BRAND-01 | Rename application to Pico:VoiceTask | App resource label, settings/dialogs/clipboard, attention notification and current docs | APK label/version/package checked during delivery; original package/signing/data retained |
+
+## Companion: Pico:Memory (development)
+The original VoiceTask requirements above remain in force. The separate memory capture, durable filing, relationship indexing, canonical-name migration and retrieval requirements are described in [Pico:Memory architecture](PICO_MEMORY.md). They are not certified by the existing VoiceTask test results.
