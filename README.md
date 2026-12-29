@@ -36,3 +36,6 @@ Historical 0.1.6 verification follows:
 Version 0.1.6 adds direct foreground sending, visible sync phases, foreground retry timers and durable background requests that are not discarded at worker handoff. On-device recognition does not disable RTM sync. Build/lint and 62 local tests pass; new Android tests compile. Actual foreground lifecycle/JobScheduler testing on the phone remains pending. Earlier real-device/offline/reboot/UI results are historical; see the test summary.
 Long battery-restriction stress and some live account/permission scenarios remain unrun; see the test summary.
 No backend, raw audio storage, analytics or recurring AI subscription is required. No actual credentials or account-specific diagnostics are included in this repository.
+
+## Pico:Memory (in development)
+A separate companion capture and memory organization workflow is being developed. It uses durable original captures, scheduled filing, category pages, people and event indexes, and source-linked relationships. See [Pico:Memory architecture and organization](docs/PICO_MEMORY.md) for responsibilities, review, identity migration, privacy and verification boundaries. This development documentation does not change the public Pico:VoiceTask release or its RTM behavior.
