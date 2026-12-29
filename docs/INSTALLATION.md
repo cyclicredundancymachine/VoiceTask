@@ -29,3 +29,6 @@ Install in place with the same signing key. Room migrates schema 1 to 2 without 
 
 ## Version 0.1.6 sending
 Install over the existing app. Opening Pico:VoiceTask attempts eligible queued tasks directly while connected, and Send now nudges that foreground sender. Watch the sync-status line for actual progress or the reason for waiting. On-device speech recognition can remain enabled: it does not disable RTM networking. Version 0.1.6 uses the same Room schema 2 introduced in 0.1.5.
+
+## Pico:Memory development
+Memory capture and its private storage/filing workflow are documented separately in [Pico:Memory architecture](PICO_MEMORY.md). Do not treat these VoiceTask release installation instructions as verification that a memory build is installed or released. Preserve existing VoiceTask data and signing identity during any subsequent upgrade.
