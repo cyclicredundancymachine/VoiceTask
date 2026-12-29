@@ -20,3 +20,6 @@ See RECOVERY.md and RECOVERY_PLAN.md. The outbox precedes collapsible settings; 
 
 ## Foreground send correction (0.1.6)
 Application activity/network callbacks nudge a process-local ForegroundPump while visible. A supervisor IO scope drains eligible durable rows without waiting for JobScheduler. OutboxSync serializes foreground and background passes with the existing mutex/claims. Pump nudges coalesce without a finishing-pass lost wakeup. Foreground retry timers are independent of WorkManager setup. Persistent requests append-or-replace instead of KEEP, with API 31+ expedited quota fallback; no cancellation/replacement of active sends. Settings shows SyncEngine phases and meaningful wait reasons. The speech-only setting is renamed to avoid implying that RTM networking is disabled.
+
+## Pico:Memory (development)
+Memory capture and downstream organization are separate from the RTM state machine. See [Pico:Memory architecture](PICO_MEMORY.md) for immutable source captures, stable fact IDs, typed relationships, canonical person profiles, review and filing recovery. Do not embed real memory data or operational credentials in source or public docs.
